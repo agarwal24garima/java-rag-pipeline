@@ -1,0 +1,83 @@
+spring:
+  application:
+    name: java-rag-pipeline
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:ragdb}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:secret}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 52MB
+
+  threads:
+    virtual:
+      enabled: true   # Java 21 virtual threads for high concurrency
+
+  cache:
+    type: caffeine
+
+server:
+  port: ${PORT:8080}
+  compression:
+    enabled: true
+    mime-types: application/json
+
+# API Keys — always override via environment variables, never hardcode
+anthropic:
+  api-key: ${ANTHROPIC_API_KEY}
+
+openai:
+  api-key: ${OPENAI_API_KEY}
+
+# RAG Pipeline tuning
+rag:
+  embedding:
+    model: text-embedding-3-small
+    dimensions: 1536
+
+  chat:
+    model: claude-sonnet-4-6
+    max-tokens: 2048
+    temperature: 0.3         # low = factual; high = creative
+
+  chunking:
+    size: 500                # characters per chunk
+    overlap: 50              # overlap between adjacent chunks
+
+  retrieval:
+    max-results: 5           # chunks to retrieve per query
+    min-score: 0.70          # cosine similarity threshold (0.0 – 1.0)
+
+  vector-store:
+    table: document_embeddings
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,caches
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.ragpipeline: INFO
+    dev.langchain4j: WARN
+    org.springframework: WARN
